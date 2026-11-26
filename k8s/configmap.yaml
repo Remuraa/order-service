@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-service-config
+data:
+  SERVER_PORT: "8081"
+  SWAGGER_ENABLED: "true"
+
+  DB_HOST: "mysql"
+  DB_PORT: "3306"
+  DB_NAME: "order_db"
+
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+  KAFKA_TOPIC_ORDER_EVENTS: "order-events"
+  OUTBOX_RELAY_ENABLED: "true"

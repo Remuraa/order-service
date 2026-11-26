@@ -3,6 +3,6 @@ target/
 *.iml
 .vscode/
 .DS_Store
-
-# Variáveis de ambiente locais (o .env.example é versionado)
 .env
+k8s/secret.env
+.mcp.json

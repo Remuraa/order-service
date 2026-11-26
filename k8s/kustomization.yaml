@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: order-service
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  # Infra local (MySQL e Kafka dentro do cluster)
+  - infra/mysql.yaml
+  - infra/kafka.yaml
+
+secretGenerator:
+  - name: order-service-secret
+    envs:
+      - secret.env
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: order-service
+      app.kubernetes.io/part-of: estudos-microsservicos
