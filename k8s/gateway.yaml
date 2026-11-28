@@ -1,0 +1,78 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: order-service
+spec:
+  gatewayClassName: envoy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+# Só /api/v1/orders é exposto: /actuator e o Swagger continuam internos.
+# Leitura e escrita em rotas separadas porque a política de retry é diferente.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: order-service-read
+spec:
+  parentRefs:
+    - name: order-service
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /api/v1/orders}
+          method: GET
+      backendRefs:
+        - name: order-service
+          port: 8081
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: order-service-write
+spec:
+  parentRefs:
+    - name: order-service
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /api/v1/orders}
+          method: POST
+        - path: {type: PathPrefix, value: /api/v1/orders}
+          method: PATCH
+      backendRefs:
+        - name: order-service
+          port: 8081
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: order-service-read
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: order-service-read
+  loadBalancer:
+    type: LeastRequest
+  retry:
+    numRetries: 2
+    retryOn:
+      triggers: ["connect-failure", "retriable-status-codes"]
+      httpStatusCodes: [503]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: order-service-write
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: order-service-write
+  loadBalancer:
+    type: LeastRequest
+  retry:
+    numRetries: 0

@@ -40,6 +40,10 @@ spec:
                 name: order-service-config
             - secretRef:
                 name: order-service-secret
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5   # tempo para o pod sair da lista de endpoints antes do SIGTERM
           resources:
             requests:
               cpu: 250m
@@ -64,4 +68,4 @@ spec:
               port: http
             periodSeconds: 5
             failureThreshold: 3
-      terminationGracePeriodSeconds: 30
+      terminationGracePeriodSeconds: 45   # 5s do preStop + até 30s do graceful shutdown do Spring + folga

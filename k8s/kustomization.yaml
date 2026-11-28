@@ -8,7 +8,7 @@ resources:
   - configmap.yaml
   - deployment.yaml
   - service.yaml
-  # Infra local (MySQL e Kafka dentro do cluster)
+  - gateway.yaml
   - infra/mysql.yaml
   - infra/kafka.yaml
 

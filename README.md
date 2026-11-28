@@ -63,6 +63,24 @@ A publicação usa o padrão **Transactional Outbox**:
 
 A entrega é **pelo menos uma vez**: em caso raro (envio ok, mas falha ao marcar no banco) o evento é reenviado. Consumidores devem deduplicar pelo header `eventId`.
 
+### Kubernetes e load balancer
+
+O tráfego entra pelo Envoy Gateway (Gateway API), que distribui as requisições entre os pods com *least request*. Só `/api/v1/orders` é exposto.
+
+```bash
+# uma vez por cluster
+kubectl apply --server-side -f https://github.com/envoyproxy/gateway/releases/download/v1.10.0/install.yaml
+kubectl wait --timeout=5m -n envoy-gateway-system deployment/envoy-gateway --for=condition=Available
+kubectl apply -f k8s/infra/gatewayclass.yaml
+
+# aplicação (precisa do k8s/secret.env)
+kubectl apply -k k8s
+
+# no minikube, em outro terminal, para o Gateway receber um IP
+minikube tunnel
+kubectl -n order-service get gateway order-service   # coluna ADDRESS
+```
+
 Testes:
 
 ```bash
