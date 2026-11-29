@@ -8,9 +8,13 @@ resources:
   - configmap.yaml
   - deployment.yaml
   - service.yaml
+  - servicemonitor.yaml
+  - grafana-dashboard.yaml
   - gateway.yaml
   - infra/mysql.yaml
   - infra/kafka.yaml
+  - infra/mysql-exporter.yaml
+  - infra/kafka-exporter.yaml
 
 secretGenerator:
   - name: order-service-secret

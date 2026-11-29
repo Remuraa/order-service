@@ -51,11 +51,17 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
         enabled: true   # /actuator/health/liveness e /readiness (úteis no Kubernetes)
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true   # gera os buckets usados no cálculo de percentis no Prometheus
 
 springdoc:
   api-docs:
