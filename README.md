@@ -57,7 +57,7 @@ A cada pedido criado ou status alterado, um evento JSON é publicado no tópico 
 A publicação usa o padrão **Transactional Outbox**:
 
 1. O `OrderService` grava o pedido **e** o evento (tabela `outbox_events`) na mesma transação. Ou os dois são gravados, ou nenhum.
-2. O `OutboxRelay` lê os eventos pendentes a cada 1s (`SELECT ... FOR UPDATE SKIP LOCKED`, seguro com várias instâncias), envia ao Kafka e marca `published_at`.
+2. O `OutboxRelay` lê os eventos pendentes a cada 1s (só uma instância por vez, com trava de liderança na tabela `outbox_relay_lock`, o que preserva a ordem por pedido), envia ao Kafka e marca `published_at`.
 3. Se o Kafka estiver fora, o pedido é gravado normalmente e o evento fica pendente (`attempts` e `last_error` registram as falhas). O envio é retomado sozinho quando o broker volta. O relay para no primeiro erro, para não publicar eventos mais novos antes dos mais antigos.
 4. Eventos publicados há mais de 7 dias são apagados todo dia às 03:00.
 
@@ -71,7 +71,11 @@ O tráfego entra pelo Envoy Gateway (Gateway API), que distribui as requisiçõe
 # uma vez por cluster
 kubectl apply --server-side -f https://github.com/envoyproxy/gateway/releases/download/v1.10.0/install.yaml
 kubectl wait --timeout=5m -n envoy-gateway-system deployment/envoy-gateway --for=condition=Available
-kubectl apply -f k8s/infra/gatewayclass.yaml
+kubectl apply -f ../infra/k8s/gatewayclass.yaml
+
+# infra compartilhada: MySQL e Kafka (precisa do ../infra/k8s/mysql-secret.env)
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -k ../infra/k8s
 
 # aplicação (precisa do k8s/secret.env)
 kubectl apply -k k8s
@@ -129,7 +133,3 @@ PENDING ──► CONFIRMED ──► SHIPPED ──► DELIVERED
 
 Transições fora desse fluxo retornam **422**. Pedido inexistente → **404**. Payload inválido → **400** com o campo `errors`. Alteração concorrente (lock otimista via `@Version`) → **409**.
 
-## Próximos passos (roadmap de estudos)
-
-- [ ] Manifests Kubernetes (Deployment, Service, ConfigMap, Secret, probes)
-- [ ] Novos serviços (ex.: Payment, Inventory) consumindo os eventos
