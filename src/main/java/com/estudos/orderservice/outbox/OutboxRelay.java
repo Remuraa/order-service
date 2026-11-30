@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Lê os eventos pendentes da outbox e envia ao Kafka, em ordem de criação.
+ * Só uma instância publica por vez (trava de liderança no banco), para manter a ordem por pedido.
  * Entrega "pelo menos uma vez": se o envio der certo mas o commit da marcação falhar,
  * o evento é reenviado. Consumidores devem deduplicar pelo eventId (header "eventId").
  */
@@ -47,8 +48,11 @@ public class OutboxRelay {
 
     @Scheduled(fixedDelayString = "${app.outbox.relay.poll-interval-ms}")
     public void relayPending() {
-        // as linhas ficam travadas (FOR UPDATE) até o fim desta transação
+        // a liderança e as linhas ficam travadas (FOR UPDATE) até o fim desta transação
         transactionTemplate.executeWithoutResult(status -> {
+            if (repository.tryAcquireRelayLock().isEmpty()) {
+                return;   // outra instância está publicando
+            }
             List<OutboxEvent> batch = repository.lockPendingBatch(batchSize);
             for (OutboxEvent event : batch) {
                 if (!send(event)) {

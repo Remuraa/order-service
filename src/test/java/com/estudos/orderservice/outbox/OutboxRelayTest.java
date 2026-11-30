@@ -19,12 +19,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,6 +55,7 @@ class OutboxRelayTest {
     void publishesPendingEventsWithKeyAndHeadersAndMarksThemPublished() {
         OutboxEvent first = event("e-1", "1");
         OutboxEvent second = event("e-2", "2");
+        when(repository.tryAcquireRelayLock()).thenReturn(Optional.of(1));
         when(repository.lockPendingBatch(100)).thenReturn(List.of(first, second));
         when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(success(), success());
 
@@ -71,9 +74,20 @@ class OutboxRelayTest {
     }
 
     @Test
+    void doesNothingWhenAnotherInstanceIsTheLeader() {
+        when(repository.tryAcquireRelayLock()).thenReturn(Optional.empty());
+
+        relay.relayPending();
+
+        verify(repository, never()).lockPendingBatch(100);
+        verify(kafkaTemplate, never()).send(any(ProducerRecord.class));
+    }
+
+    @Test
     void stopsBatchOnFailureToKeepOrderAndRecordsError() {
         OutboxEvent first = event("e-1", "1");
         OutboxEvent second = event("e-2", "1");
+        when(repository.tryAcquireRelayLock()).thenReturn(Optional.of(1));
         when(repository.lockPendingBatch(100)).thenReturn(List.of(first, second));
         when(kafkaTemplate.send(any(ProducerRecord.class)))
                 .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("broker fora")));
@@ -91,6 +105,7 @@ class OutboxRelayTest {
     void interruptedSendRestoresInterruptFlagAndStopsBatch() throws Exception {
         OutboxEvent first = event("e-1", "1");
         OutboxEvent second = event("e-2", "1");
+        when(repository.tryAcquireRelayLock()).thenReturn(Optional.of(1));
         when(repository.lockPendingBatch(100)).thenReturn(List.of(first, second));
         CompletableFuture<SendResult<String, String>> interrupted = new CompletableFuture<>() {
             @Override
