@@ -6,10 +6,10 @@ data:
   SERVER_PORT: "8081"
   SWAGGER_ENABLED: "true"
 
-  DB_HOST: "mysql"
+  DB_HOST: "mysql.infra.svc.cluster.local"   # MySQL e Kafka ficam no namespace infra (../infra/k8s)
   DB_PORT: "3306"
   DB_NAME: "order_db"
 
-  KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka.infra.svc.cluster.local:29092"
   KAFKA_TOPIC_ORDER_EVENTS: "order-events"
   OUTBOX_RELAY_ENABLED: "true"

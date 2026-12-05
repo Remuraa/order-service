@@ -73,16 +73,17 @@ kubectl apply --server-side -f https://github.com/envoyproxy/gateway/releases/do
 kubectl wait --timeout=5m -n envoy-gateway-system deployment/envoy-gateway --for=condition=Available
 kubectl apply -f ../infra/k8s/gatewayclass.yaml
 
-# infra compartilhada: MySQL e Kafka (precisa do ../infra/k8s/mysql-secret.env)
-kubectl apply -f k8s/namespace.yaml
+# infra compartilhada: MySQL e Kafka no namespace infra (precisa do ../infra/k8s/mysql-secret.env)
 kubectl apply -k ../infra/k8s
+# namespace apps e o Gateway único dos serviços (porta 32001)
+kubectl apply -k ../infra/k8s/apps
 
 # aplicação (precisa do k8s/secret.env)
 kubectl apply -k k8s
 
 # no minikube, em outro terminal, para o Gateway receber um IP
 minikube tunnel
-kubectl -n order-service get gateway order-service   # coluna ADDRESS
+kubectl -n apps get gateway apps   # coluna ADDRESS
 ```
 
 Testes:
